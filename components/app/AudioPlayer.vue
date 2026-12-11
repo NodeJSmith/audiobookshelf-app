@@ -65,7 +65,7 @@
       <!-- Top controls bar - fullscreen only: bookmarks, speed, sleep timer, chapters -->
       <div v-if="showFullscreen" class="absolute bottom-4 left-0 right-0 w-full pb-4 pt-2 mx-auto px-6" style="max-width: 414px">
         <div class="flex items-center justify-between pointer-events-auto">
-          <span v-if="!isPodcast && serverLibraryItemId && socketConnected" class="material-symbols text-3xl text-fg-muted cursor-pointer" :class="{ fill: bookmarks.length }" @click="$emit('showBookmarks')">bookmark</span>
+          <span v-if="showBookmarksButton" class="material-symbols text-3xl text-fg-muted cursor-pointer" :class="{ fill: bookmarks.length }" @click="$emit('showBookmarks')">bookmark</span>
           <!-- hidden for podcasts but still using this as a placeholder -->
           <span v-else class="material-symbols text-3xl text-white text-opacity-0">bookmark</span>
 
@@ -403,8 +403,9 @@ export default {
         return secondsRemaining + 's'
       }
     },
-    socketConnected() {
-      return this.$store.state.socketConnected
+    showBookmarksButton() {
+      // Bookmarks are read and saved over plain HTTP, so only the network matters, not the socket
+      return !this.isPodcast && !!this.serverLibraryItemId && this.$store.state.networkConnected
     },
     mediaId() {
       if (this.isPodcast || !this.playbackSession) return null

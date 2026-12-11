@@ -146,7 +146,9 @@ export default {
       }
       this.$nativeHttp
         .post(`/api/me/item/${this.libraryItemId}/bookmark`, bookmark)
-        .then(() => {
+        .then((createdBookmark) => {
+          // The server's user_updated socket push also adds it, but only while the socket is up
+          this.$store.commit('user/addBookmark', createdBookmark)
           this.$toast.success('Bookmark added')
         })
         .catch((error) => {
