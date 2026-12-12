@@ -256,6 +256,11 @@ export const mutations = {
     if (!settings) return
     state.settings = settings
   },
+  addBookmark(state, bookmark) {
+    if (!state.user) return
+    const others = (state.user.bookmarks || []).filter((bm) => !(bm.libraryItemId === bookmark.libraryItemId && bm.time === bookmark.time))
+    state.user.bookmarks = [...others, bookmark]
+  },
   updateBookmark(state, bookmark) {
     if (!state.user?.bookmarks) return
     state.user.bookmarks = state.user.bookmarks.map((bm) => {
