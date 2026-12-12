@@ -1226,6 +1226,19 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
     mediaProgressSyncer.currentPlaybackSession?.let { setMediaSessionConnectorCustomActions(it) }
   }
 
+  /**
+   * Closes playback if the loaded session plays from the download being deleted. Otherwise the
+   * player keeps reading its open (deleted) file, fails at the next track, and syncs a position
+   * from the old copy. Returns whether playback was closed.
+   */
+  fun closePlaybackIfPlayingLocalItem(localLibraryItemId: String): Boolean {
+    val session = mediaProgressSyncer.currentPlaybackSession ?: currentPlaybackSession
+    if (!sessionPlaysLocalItem(session, localLibraryItemId)) return false
+    AbsLogger.info(tag, "Closing playback: its download $localLibraryItemId is being deleted")
+    closePlayback()
+    return true
+  }
+
   fun closePlayback(calledOnError: Boolean? = false) {
     Log.d(tag, "closePlayback")
     val config = DeviceManager.serverConnectionConfig
