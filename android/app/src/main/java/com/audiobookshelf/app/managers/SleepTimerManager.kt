@@ -134,6 +134,7 @@ constructor(private val playerNotificationService: PlayerNotificationService) {
       }
       sleepTimerLength = sleepTimerEndTime - currentTime
     } else {
+      sleepTimerEndTime = 0L
       sleepTimerLength = time
     }
 
@@ -244,6 +245,7 @@ constructor(private val playerNotificationService: PlayerNotificationService) {
   private fun clearSleepTimer() {
     sleepTimerTask?.cancel()
     sleepTimerTask = null
+    sleepTimerEndTime = 0L
     sleepTimerRunning = false
     playerNotificationService.unregisterSensor()
 
