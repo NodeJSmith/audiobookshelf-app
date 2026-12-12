@@ -311,6 +311,8 @@ class AbsFileSystem : Plugin() {
     val contentUrl = call.data.getString("trackContentUrl", "").toString()
     Log.d(tag, "deleteTrackFromItem $contentUrl")
 
+    closePlaybackIfPlayingLocalItem(localLibraryItemId)
+
     val localLibraryItem = DeviceManager.dbManager.getLocalLibraryItem(localLibraryItemId)
     if (localLibraryItem == null) {
       Log.e(tag, "deleteTrackFromItem: LLI does not exist $localLibraryItemId")
