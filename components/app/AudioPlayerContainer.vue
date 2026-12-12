@@ -36,13 +36,19 @@ export default {
       onMediaPlayerChangedListener: null,
       sleepInterval: null,
       currentEndOfChapterTime: 0,
-      chaptersRemaining: 0,
-      serverLibraryItemId: null,
-      serverEpisodeId: null
+      chaptersRemaining: 0
     }
   },
   mixins: [CellularPermissionHelpers],
   computed: {
+    // Server ids of the current session, also set for a downloaded book that is linked to the server.
+    // Read from the session so they are right however playback started (in-app, headphones, relaunch).
+    serverLibraryItemId() {
+      return this.$store.state.currentPlaybackSession?.libraryItemId || null
+    },
+    serverEpisodeId() {
+      return this.$store.state.currentPlaybackSession?.episodeId || null
+    },
     bookmarks() {
       if (!this.serverLibraryItemId) return []
       return this.$store.getters['user/getUserBookmarksForItem'](this.serverLibraryItemId)
@@ -284,11 +290,6 @@ export default {
         }
       }
 
-      // When playing local library item and can also play this item from the server
-      //   then store the server library item id so it can be used if a cast is made
-      const serverLibraryItemId = payload.serverLibraryItemId || null
-      const serverEpisodeId = payload.serverEpisodeId || null
-
       if (isLocal && this.$store.state.isCasting) {
         const { value } = await Dialog.confirm({
           title: 'Warning',
@@ -313,9 +314,6 @@ export default {
         return
       }
 
-      this.serverLibraryItemId = null
-      this.serverEpisodeId = null
-
       let playbackRate = 1
       if (this.$refs.audioPlayer) {
         playbackRate = this.$refs.audioPlayer.currentPlaybackRate || 1
@@ -331,16 +329,6 @@ export default {
             this.$toast.error(errorMsg)
           } else {
             console.log('Library item play response', JSON.stringify(data))
-            if (!libraryItemId.startsWith('local')) {
-              this.serverLibraryItemId = libraryItemId
-            } else {
-              this.serverLibraryItemId = serverLibraryItemId
-            }
-            if (episodeId && !episodeId.startsWith('local')) {
-              this.serverEpisodeId = episodeId
-            } else {
-              this.serverEpisodeId = serverEpisodeId
-            }
           }
         })
         .catch((error) => {
