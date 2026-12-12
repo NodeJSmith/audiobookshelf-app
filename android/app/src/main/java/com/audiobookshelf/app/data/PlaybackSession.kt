@@ -472,3 +472,8 @@ class PlaybackSession(
 }
 
 private fun bothDiffer(a: Long?, b: Long?) = a != null && b != null && a != b
+
+/** Whether a session plays from the downloaded (local) library item [localLibraryItemId]. */
+fun sessionPlaysLocalItem(session: PlaybackSession?, localLibraryItemId: String): Boolean =
+        session != null && session.isLocal && localLibraryItemId.isNotEmpty() &&
+                session.localLibraryItemId == localLibraryItemId

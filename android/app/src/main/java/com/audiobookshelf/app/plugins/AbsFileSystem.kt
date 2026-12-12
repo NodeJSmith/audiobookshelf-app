@@ -4,6 +4,8 @@ import android.app.AlertDialog
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.documentfile.provider.DocumentFile
@@ -19,6 +21,8 @@ import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.getcapacitor.*
 import com.getcapacitor.annotation.CapacitorPlugin
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @CapacitorPlugin(name = "AbsFileSystem")
 class AbsFileSystem : Plugin() {
@@ -224,6 +228,8 @@ class AbsFileSystem : Plugin() {
     val contentUrl = call.data.getString("contentUrl", "").toString()
     Log.d(tag, "deleteItem $absolutePath | $contentUrl")
 
+    closePlaybackIfPlayingLocalItem(localLibraryItemId)
+
     // Check if should delete subfolder
     val localLibraryItem = DeviceManager.dbManager.getLocalLibraryItem(localLibraryItemId)
 
@@ -280,6 +286,22 @@ class AbsFileSystem : Plugin() {
       DeviceManager.dbManager.removeLocalLibraryItem(localLibraryItemId)
     }
     call.resolve(JSObject("{\"success\":$success}"))
+  }
+
+  /** The player runs on the main thread, so close it there and wait before deleting its files. */
+  private fun closePlaybackIfPlayingLocalItem(localLibraryItemId: String) {
+    if (!mainActivity.isPlayerNotificationServiceInitialized()) return
+    val done = CountDownLatch(1)
+    Handler(Looper.getMainLooper()).post {
+      try {
+        mainActivity.foregroundService.closePlaybackIfPlayingLocalItem(localLibraryItemId)
+      } finally {
+        done.countDown()
+      }
+    }
+    if (!done.await(5, TimeUnit.SECONDS)) {
+      Log.w(tag, "Timed out closing playback before deleting $localLibraryItemId")
+    }
   }
 
   @PluginMethod
