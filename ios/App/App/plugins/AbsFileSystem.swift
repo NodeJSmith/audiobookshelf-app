@@ -101,9 +101,11 @@ public class AbsFileSystem: CAPPlugin, CAPBridgedPlugin {
     /// Closes playback that reads from this download, so the player can't keep playing deleted
     /// files or sync a position from the old copy. With `trackLocalFileId` (one file deleted, such as
     /// a podcast episode), only closes it when the loaded session plays that file.
+    /// Android applies the same rule in `sessionPlaysLocalItem` (PlaybackSession.kt); keep them in step.
     private func closePlaybackIfPlaying(localLibraryItemId: String?, trackLocalFileId: String? = nil) async {
         guard let localLibraryItemId = localLibraryItemId,
               let session = PlayerHandler.getPlaybackSession(),
+              session.isLocal,
               session.localLibraryItem?.id == localLibraryItemId else { return }
         if let trackLocalFileId = trackLocalFileId,
            !session.audioTracks.contains(where: { $0.localFileId == trackLocalFileId }) { return }
