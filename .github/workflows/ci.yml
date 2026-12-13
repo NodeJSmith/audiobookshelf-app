@@ -84,6 +84,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Restore Gradle's dependency and wrapper caches, so builds don't fetch everything from
+          # Maven Central, which rate-limits shared runner IPs (HTTP 429)
+          cache: gradle
 
       - name: Install JavaScript dependencies
         run: npm ci --omit=optional
