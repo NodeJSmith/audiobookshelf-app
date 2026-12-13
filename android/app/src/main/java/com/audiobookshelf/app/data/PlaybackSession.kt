@@ -472,3 +472,18 @@ class PlaybackSession(
 }
 
 private fun bothDiffer(a: Long?, b: Long?) = a != null && b != null && a != b
+
+/**
+ * Whether a session plays from the downloaded (local) library item [localLibraryItemId]. With
+ * [trackLocalFileId] (one file deleted, such as a podcast episode, whose episodes share the item),
+ * the session must also play that file. iOS applies the same rule in AbsFileSystem.swift's
+ * closePlaybackIfPlaying; keep them in step.
+ */
+fun sessionPlaysLocalItem(
+        session: PlaybackSession?,
+        localLibraryItemId: String,
+        trackLocalFileId: String? = null
+): Boolean =
+        session != null && session.isLocal && localLibraryItemId.isNotEmpty() &&
+                session.localLibraryItemId == localLibraryItemId &&
+                (trackLocalFileId == null || session.audioTracks.any { it.localFileId == trackLocalFileId })
