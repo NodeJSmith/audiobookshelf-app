@@ -150,10 +150,10 @@ constructor(private val playerNotificationService: PlayerNotificationService) {
 
     sleepTimerTask =
             Timer("SleepTimer", false).schedule(0L, 1000L) {
-              val tick = this
+              val thisTask = this // the TimerTask, not the manager
               Handler(Looper.getMainLooper()).post {
                 // Cancelling the task doesn't drop a tick it already posted; a cleared or replaced timer must not act
-                if (sleepTimerTask !== tick) return@post
+                if (sleepTimerTask !== thisTask) return@post
                 if (getIsPlaying()) {
                   sleepTimerLastPlayedAt = SystemClock.elapsedRealtime()
                   sleepTimerElapsed += 1000L
