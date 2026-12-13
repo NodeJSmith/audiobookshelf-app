@@ -289,12 +289,12 @@ class AbsFileSystem : Plugin() {
   }
 
   /** The player runs on the main thread, so close it there and wait before deleting its files. */
-  private fun closePlaybackIfPlayingLocalItem(localLibraryItemId: String) {
+  private fun closePlaybackIfPlayingLocalItem(localLibraryItemId: String, trackLocalFileId: String? = null) {
     if (!mainActivity.isPlayerNotificationServiceInitialized()) return
     val done = CountDownLatch(1)
     Handler(Looper.getMainLooper()).post {
       try {
-        mainActivity.foregroundService.closePlaybackIfPlayingLocalItem(localLibraryItemId)
+        mainActivity.foregroundService.closePlaybackIfPlayingLocalItem(localLibraryItemId, trackLocalFileId)
       } finally {
         done.countDown()
       }
@@ -311,7 +311,7 @@ class AbsFileSystem : Plugin() {
     val contentUrl = call.data.getString("trackContentUrl", "").toString()
     Log.d(tag, "deleteTrackFromItem $contentUrl")
 
-    closePlaybackIfPlayingLocalItem(localLibraryItemId)
+    closePlaybackIfPlayingLocalItem(localLibraryItemId, trackLocalFileId)
 
     val localLibraryItem = DeviceManager.dbManager.getLocalLibraryItem(localLibraryItemId)
     if (localLibraryItem == null) {

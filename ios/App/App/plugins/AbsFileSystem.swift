@@ -79,28 +79,41 @@ public class AbsFileSystem: CAPPlugin, CAPBridgedPlugin {
         
         AbsLogger.info(message: "deleteItem \(localLibraryItemId ?? "UNSET") url \(contentUrl ?? "UNSET")")
         
-        var success = false
-        do {
-            if let localLibraryItemId = localLibraryItemId, let item = Database.shared.getLocalLibraryItem(localLibraryItemId: localLibraryItemId) {
-                closePlaybackIfPlaying(localLibraryItemId: localLibraryItemId)
-                try FileManager.default.removeItem(at: item.contentDirectory!)
-                try item.delete()
-                success = true
+        Task {
+            await closePlaybackIfPlaying(localLibraryItemId: localLibraryItemId)
+
+            var success = false
+            do {
+                if let localLibraryItemId = localLibraryItemId, let item = Database.shared.getLocalLibraryItem(localLibraryItemId: localLibraryItemId) {
+                    try FileManager.default.removeItem(at: item.contentDirectory!)
+                    try item.delete()
+                    success = true
+                }
+            } catch {
+                AbsLogger.error(message: "Failed to delete \(error)")
+                success = false
             }
-        } catch {
-            AbsLogger.error(message: "Failed to delete \(error)")
-            success = false
+
+            call.resolve(["success": success])
         }
-        
-        call.resolve(["success": success])
     }
     
     /// Closes playback that reads from this download, so the player can't keep playing deleted
-    /// files or sync a position from the old copy.
-    private func closePlaybackIfPlaying(localLibraryItemId: String?) {
+    /// files or sync a position from the old copy. With `trackLocalFileId` (one file deleted, such as
+    /// a podcast episode), only closes it when the loaded session plays that file.
+    private func closePlaybackIfPlaying(localLibraryItemId: String?, trackLocalFileId: String? = nil) async {
         guard let localLibraryItemId = localLibraryItemId,
-              PlayerHandler.getPlaybackSession()?.localLibraryItem?.id == localLibraryItemId else { return }
+              let session = PlayerHandler.getPlaybackSession(),
+              session.localLibraryItem?.id == localLibraryItemId else { return }
+        if let trackLocalFileId = trackLocalFileId,
+           !session.audioTracks.contains(where: { $0.localFileId == trackLocalFileId }) { return }
         AbsLogger.info(message: "Closing playback: its download \(localLibraryItemId) is being deleted")
+
+        // stopPlayback's pause saves progress in a Task that runs after the player is gone, when it can
+        // no longer find the session, so save the final position before stopping
+        if let currentTime = PlayerHandler.getCurrentTime() {
+            await PlayerProgress.shared.syncFromPlayer(currentTime: currentTime, includesPlayProgress: !PlayerHandler.paused, isStopping: true)
+        }
         PlayerHandler.stopPlayback()
     }
 
@@ -109,8 +122,14 @@ public class AbsFileSystem: CAPPlugin, CAPBridgedPlugin {
         let trackLocalFileId = call.getString("trackLocalFileId")
 
         AbsLogger.info(message: "deleteTrackFromItem \(localLibraryItemId ?? "UNSET") track file \(trackLocalFileId ?? "UNSET")")
-        closePlaybackIfPlaying(localLibraryItemId: localLibraryItemId)
-        
+
+        Task {
+            await closePlaybackIfPlaying(localLibraryItemId: localLibraryItemId, trackLocalFileId: trackLocalFileId)
+            deleteTrack(call, localLibraryItemId: localLibraryItemId, trackLocalFileId: trackLocalFileId)
+        }
+    }
+
+    private func deleteTrack(_ call: CAPPluginCall, localLibraryItemId: String?, trackLocalFileId: String?) {
         var success = false
         if let localLibraryItemId = localLibraryItemId, let trackLocalFileId = trackLocalFileId, let item = Database.shared.getLocalLibraryItem(localLibraryItemId: localLibraryItemId) {
             do {

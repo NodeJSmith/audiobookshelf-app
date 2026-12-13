@@ -1231,9 +1231,9 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
    * player keeps reading its open (deleted) file, fails at the next track, and syncs a position
    * from the old copy. Returns whether playback was closed.
    */
-  fun closePlaybackIfPlayingLocalItem(localLibraryItemId: String): Boolean {
+  fun closePlaybackIfPlayingLocalItem(localLibraryItemId: String, trackLocalFileId: String? = null): Boolean {
     val session = mediaProgressSyncer.currentPlaybackSession ?: currentPlaybackSession
-    if (!sessionPlaysLocalItem(session, localLibraryItemId)) return false
+    if (!sessionPlaysLocalItem(session, localLibraryItemId, trackLocalFileId)) return false
     AbsLogger.info(tag, "Closing playback: its download $localLibraryItemId is being deleted")
     closePlayback()
     return true

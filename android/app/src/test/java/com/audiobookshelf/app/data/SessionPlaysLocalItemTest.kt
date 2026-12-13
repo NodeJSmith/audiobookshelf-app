@@ -16,10 +16,13 @@ class SessionPlaysLocalItemTest {
       MediaType(metadata, null), mutableListOf(), null, null, true, null, null, null, "li-1"
     )
 
-  private fun session(playMethod: Int, localItem: LocalLibraryItem?) =
+  private fun track(localFileId: String) =
+    AudioTrack(0, 0.0, 100.0, "Episode", "/$localFileId.mp3", "audio/mpeg", null, true, localFileId, null)
+
+  private fun session(playMethod: Int, localItem: LocalLibraryItem?, tracks: List<AudioTrack> = listOf()) =
     PlaybackSession(
       "session-1", null, "li-1", null, "book", metadata, DeviceInfo("d", "m", "m", 34, "0"),
-      listOf(), "Book", null, null, 100.0, playMethod, 0L, 0L, 0L, mutableListOf(), 10.0, null,
+      listOf(), "Book", null, null, 100.0, playMethod, 0L, 0L, 0L, tracks.toMutableList(), 10.0, null,
       localItem, null, null, null, null
     )
 
@@ -36,6 +39,18 @@ class SessionPlaysLocalItemTest {
   @Test
   fun ignoresAStreamedSession() {
     assertFalse(sessionPlaysLocalItem(session(PLAYMETHOD_DIRECTPLAY, null), "local_li-1"))
+  }
+
+  @Test
+  fun matchesADeletedTrackTheSessionPlays() {
+    val playing = session(PLAYMETHOD_LOCAL, localItem("local_li-1"), listOf(track("file-a")))
+    assertTrue(sessionPlaysLocalItem(playing, "local_li-1", "file-a"))
+  }
+
+  @Test
+  fun ignoresAnotherEpisodeOfTheSameDownload() {
+    val playing = session(PLAYMETHOD_LOCAL, localItem("local_li-1"), listOf(track("file-a")))
+    assertFalse(sessionPlaysLocalItem(playing, "local_li-1", "file-b"))
   }
 
   @Test
