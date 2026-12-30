@@ -20,5 +20,5 @@ or real time?
 
 ## Upstream Cherry-Pick Surface
 ABS+ still cherry-picks fixes from advplyr/audiobookshelf-app. Does the change edit upstream files
-beyond what it needs (reformatting, renames, moved code), or could it be additive instead? Does it
-touch `ios/`, or strip iOS branches out of shared code, when it could leave them alone?
+beyond what it needs (reformatting, renames, moved code), or could it be additive instead? Does a
+change written here, not cherry-picked, edit `ios/` or strip iOS branches out of shared code?

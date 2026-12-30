@@ -222,4 +222,4 @@ Applies to all: D7.
 
 ## Addendum
 
-**2026-12-29:** ABS+ is Android only now, and CI no longer builds or tests iOS. D9 and the iOS halves of D3-D6 no longer apply, nor do the iOS parts of the Breakdown and its "Done when".
+**2026-12-29:** ABS+ is Android only now, and CI no longer builds or tests iOS. D3 and D9 no longer apply: there is one platform's encoding to pin and no iOS job. D4 and D6 stand for Android alone. D5's reason, catching a method added on one platform and forgotten on the other, is gone; only checking the JS's calls and events against Android is left of it. The iOS parts of the Breakdown and its "Done when" are dropped.
